@@ -1,6 +1,5 @@
 import * as core from '@actions/core';
 import * as exec from '@actions/exec';
-import * as glob from '@actions/glob';
 import * as tc from '@actions/tool-cache';
 import * as io from '@actions/io';
 import * as path from 'path';
@@ -118,8 +117,9 @@ async function installMac(version: string) {
     const installerPath = path.join(getTempDirectory(), archiveName);
     const downloadPath = await tc.downloadTool(url, installerPath);
     const expandedPath = await tc.extractZip(downloadPath);
-    const globber = await glob.create(path.join(expandedPath, '*.pkg'));
-    const pkgPaths: string[] = await globber.glob();
+    const pkgPaths: string[] = (await fs.promises.readdir(expandedPath))
+        .filter(name => name.endsWith('.pkg'))
+        .map(name => path.join(expandedPath, name));
     if (!pkgPaths || pkgPaths.length === 0) {
         throw new Error('Failed to find the installer package');
     }
