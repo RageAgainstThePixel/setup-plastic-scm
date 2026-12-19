@@ -6,6 +6,7 @@ on:
   pull_request:
     branches:
       - '*'
+    types: [opened, synchronize, reopened, ready_for_review]
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 concurrency:
@@ -20,8 +21,9 @@ jobs:
     uses: RageAgainstThePixel/workflows/.github/workflows/detect-changes.yml@main
   validate:
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.code == 'true' && github.event.pull_request.draft == false }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     permissions:
       contents: read
     strategy:
@@ -41,7 +43,7 @@ jobs:
           echo "version: ${{ steps.setup-plastic-scm.outputs.version }}"
           "$PLASTIC_SCM_PATH" version
         shell: bash
-  # the one required check: passes when every job passed or was skipped for a docs-only change
+  # the one required check: passes when every job passed or was skipped for a draft or a docs-only change
   validate-result:
     needs: [changes, validate]
     if: always()
